@@ -1,0 +1,937 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SILKYSINGZ GEOAI | Gambia Watershed Intelligence</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<style>
+:root{
+ --navy:#071a35;--navy2:#123d69;--blue:#1769aa;
+ --red:#CE1126;--flagblue:#0C1C8C;--green:#3A7728;
+ --teal:#10a99a;--orange:#ed9146;--purple:#805ad5;
+ --bg:#edf2f8;--border:#dce5ef;--muted:#718096;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#203047;font-family:Segoe UI,Arial,sans-serif}
+header{
+ background:linear-gradient(110deg,#071a35,#123d69 65%,#087f8c);
+ color:white;padding:16px 20px;border-bottom:5px solid var(--red)
+}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:19px;margin:0;letter-spacing:.4px}
+header p{font-size:11px;color:#d5e8f5;margin:6px 0 0}
+.flag{width:60px;height:26px;display:flex;flex-direction:column}
+.flag i{height:20%}
+.flag i:nth-child(1){background:#CE1126}
+.flag i:nth-child(2),.flag i:nth-child(4){background:white}
+.flag i:nth-child(3){background:#0C1C8C}
+.flag i:nth-child(5){background:#3A7728}
+.status{font-size:10px;background:#ffffff20;padding:8px 10px;border-radius:6px}
+main{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;padding:12px;height:calc(100vh - 102px);min-height:720px
+}
+.panel{background:white;border:1px solid var(--border);border-radius:10px;
+ box-shadow:0 5px 18px #102d5210;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.panelhead{padding:12px 14px;background:#f8fbff;border-bottom:1px solid var(--border)}
+.panelhead h2{font-size:13px;margin:0;color:#173b62}
+.panelhead p{font-size:10px;color:var(--muted);margin:5px 0 0}
+.body{padding:13px;overflow-y:auto;min-height:0;flex:1}
+.section{padding-bottom:13px;margin-bottom:13px;border-bottom:1px solid #e8edf3}
+.section:last-child{border:0}
+h3{font-size:12px;color:#24486d;margin:0 0 9px}
+label{display:block;font-size:10px;font-weight:700;color:#61748a;margin:9px 0 5px}
+input,select,button{
+ width:100%;padding:9px;border:1px solid #d6e0eb;border-radius:6px;
+ background:white;color:#24364b;font-size:11px
+}
+button{border:0;background:#123d69;color:white;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+button.secondary{background:#e8f1fa;color:#17466f;border:1px solid #d2e0ee}
+button.green{background:#27814b}
+button.orange{background:#d97732}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.small{font-size:10px;color:var(--muted);line-height:1.5}
+.note{padding:9px;background:#f1f7fc;border-left:3px solid var(--teal);
+ border-radius:4px;font-size:10px;line-height:1.55}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{padding:10px;border-radius:8px;background:#f0f6fc;border:1px solid #e2ebf4}
+.kpi span{display:block;font-size:9px;color:#667c91}
+.kpi strong{display:block;font-size:19px;color:#123d69;margin-top:4px;overflow-wrap:anywhere}
+.kpi.red{background:#fff2f3}.kpi.red strong{color:var(--red)}
+.kpi.green{background:#eff9f1}.kpi.green strong{color:var(--green)}
+.kpi.orange{background:#fff6ec}.kpi.orange strong{color:#bd6524}
+.mapwrap{position:relative;flex:1;min-height:0}
+#map{height:100%;width:100%;background:#e6edf2}
+.maplegend{position:absolute;z-index:500;bottom:14px;left:12px;background:white;
+ padding:9px 11px;border-radius:7px;box-shadow:0 3px 12px #0002;font-size:10px;max-width:205px}
+.legendbar{height:9px;width:145px;background:linear-gradient(90deg,#238b45,#f1d34b,#d73027);margin:7px 0}
+.chartbox{height:205px;position:relative;margin:8px 0 14px}
+.chartbox.tall{height:245px}
+.chartbox canvas{max-width:100%}
+.tablewrap{overflow:auto;max-height:250px}
+table{border-collapse:collapse;width:100%;font-size:10px}
+th,td{padding:7px;border-bottom:1px solid #e7edf3;text-align:right;white-space:nowrap}
+th{background:#f3f7fb;color:#31516f;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+footer{padding:9px 12px;background:#071a35;color:#c6d7e8;text-align:center;font-size:10px}
+footer strong{color:white}
+.source{font-size:10px;padding:7px;background:#f6f9fc;border-radius:5px;margin-top:6px;overflow-wrap:anywhere}
+@media(max-width:1050px){
+ main{height:auto;min-height:0;grid-template-columns:1fr}
+ .panel{min-height:500px}.map-panel{min-height:570px}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="brand">
+  <div>
+   <h1>SILKYSINGZ GEOAI | GAMBIA WATERSHED INTELLIGENCE</h1>
+   <p>Hydrological Stress • Climate Variability • River–Aquifer Interaction • Water Storage • Recovery</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+   <div class="status" id="status">Connecting to online datasets…</div>
+   <div class="flag"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+ </div>
+</header>
+
+<main>
+
+<!-- LEFT: CONTROLS -->
+<section class="panel">
+ <div class="panelhead">
+  <h2>01 | Data and assessment controls</h2>
+  <p>Automatic online datasets and analysis settings.</p>
+ </div>
+
+ <div class="body">
+
+  <div class="section">
+   <h3>Online data connections</h3>
+   <div class="note">
+    No uploads required. Catchment boundaries are retrieved from HydroBASINS.
+    Daily climate data are retrieved from Open-Meteo Historical Weather.
+   </div>
+   <div class="source">
+    <b>Watersheds:</b> HydroBASINS Africa Level 6
+    <br><span id="basinConnection">Waiting…</span>
+   </div>
+   <div class="source">
+    <b>Climate:</b> Open-Meteo Historical Weather API
+    <br><span id="climateConnection">Waiting…</span>
+   </div>
+   <button class="green" id="refreshAll" style="margin-top:10px">Refresh all online data</button>
+   <button class="secondary" id="refreshBasin" style="margin-top:7px">Refresh watershed boundaries</button>
+   <button class="secondary" id="refreshClimate" style="margin-top:7px">Refresh climate time series</button>
+  </div>
+
+  <div class="section">
+   <h3>Catchment selection</h3>
+   <label>HydroBASINS catchment</label>
+   <select id="basin"><option value="">All retrieved catchments</option></select>
+   <label>Catchment map detail</label>
+   <select id="basinLevel">
+    <option value="6">Level 6 — regional catchments</option>
+   </select>
+   <p class="small">Level 6 is retrieved from the Africa HydroBASINS service. Catchments may extend beyond national borders.</p>
+  </div>
+
+  <div class="section">
+   <h3>Climate sampling locations</h3>
+   <label>Climate coverage</label>
+   <select id="climateMode">
+    <option value="national">National multi-location mean</option>
+    <option value="western">Western Gambia sample</option>
+    <option value="eastern">Eastern Gambia sample</option>
+    <option value="central">Central Gambia sample</option>
+   </select>
+   <p class="small">
+    The climate series is a spatial sample of gridded reanalysis, not an
+    area-weighted catchment average or a station observation.
+   </p>
+  </div>
+
+  <div class="section">
+   <h3>Analysis period</h3>
+   <label>Start date</label>
+   <input type="date" id="startDate" value="2000-01-01">
+   <label>End date</label>
+   <input type="date" id="endDate">
+   <label>Climate indicator</label>
+   <select id="metric">
+    <option value="rain">Rainfall (mm)</option>
+    <option value="pet">Reference ET₀ (mm)</option>
+    <option value="balance">P − ET₀ water-balance proxy</option>
+    <option value="temp">Mean temperature (°C)</option>
+    <option value="anomaly">Standardised water-balance anomaly</option>
+   </select>
+   <button class="green" id="run" style="margin-top:10px">Update assessment</button>
+  </div>
+
+  <div class="section">
+   <h3>Additional hydrological data</h3>
+   <div class="note">
+    River stage, groundwater levels, total water storage anomalies and
+    surface-water observations are not silently substituted with rainfall.
+    These require their own data sources and measurements.
+   </div>
+   <label>Optional groundwater / river observations CSV</label>
+   <input type="file" id="hydroFile" accept=".csv,.txt">
+   <p class="small" id="hydroInfo">No measured river or groundwater observations loaded.</p>
+   <button class="secondary" id="clearHydro" style="margin-top:7px">Clear uploaded observations</button>
+  </div>
+
+  <div class="section">
+   <h3>Exports</h3>
+   <div class="btnrow">
+    <button class="secondary" id="exportClimate">Climate CSV</button>
+    <button class="secondary" id="exportHydro">Hydrology CSV</button>
+   </div>
+   <button class="secondary" id="exportCatchments" style="margin-top:7px">Catchment GeoJSON</button>
+  </div>
+
+  <div class="section">
+   <h3>Data attribution</h3>
+   <p class="small">
+    HydroBASINS: Lehner and Grill (2013), HydroSHEDS.
+    Open-Meteo Historical Weather: ERA5 / ERA5-Land reanalysis.
+    Review provider terms and attribution before publication or redistribution.
+   </p>
+  </div>
+
+ </div>
+</section>
+
+<!-- CENTRE: MAP -->
+<section class="panel map-panel">
+ <div class="panelhead">
+  <h2>02 | Watershed spatial intelligence</h2>
+  <p>HydroBASINS catchments across the Gambia region.</p>
+ </div>
+ <div class="mapwrap">
+  <div id="map"></div>
+  <div class="maplegend">
+   <b>Catchment boundaries</b>
+   <div class="legendbar"></div>
+   <div style="display:flex;justify-content:space-between">
+    <span>Regional context</span><span>Selected</span>
+   </div>
+   <div class="small" id="mapInfo">Loading catchments…</div>
+  </div>
+ </div>
+ <div style="padding:9px 12px;border-top:1px solid #e5ebf2">
+  <span class="small" id="mapSource">HydroBASINS online service.</span>
+ </div>
+</section>
+
+<!-- RIGHT: ANALYTICS -->
+<section class="panel">
+ <div class="panelhead">
+  <h2>03 | Hydrological analytics</h2>
+  <p>Climate screening, hydrological indicators and recovery diagnostics.</p>
+ </div>
+ <div class="body">
+
+  <div class="section">
+   <h3>Climate and catchment indicators</h3>
+   <div class="kpis">
+    <div class="kpi"><span>Catchments retrieved</span><strong id="kBasins">—</strong></div>
+    <div class="kpi"><span>Daily climate records</span><strong id="kRecords">—</strong></div>
+    <div class="kpi"><span>Mean rainfall</span><strong id="kRain">—</strong></div>
+    <div class="kpi orange"><span>Mean ET₀</span><strong id="kPet">—</strong></div>
+    <div class="kpi red"><span>Mean P − ET₀</span><strong id="kBalance">—</strong></div>
+    <div class="kpi green"><span>Mean temperature</span><strong id="kTemp">—</strong></div>
+   </div>
+  </div>
+
+  <div class="section">
+   <h3>Rainfall and reference evapotranspiration</h3>
+   <div class="chartbox tall"><canvas id="rainChart"></canvas></div>
+  </div>
+
+  <div class="section">
+   <h3>Monthly climatic water-balance proxy</h3>
+   <div class="chartbox"><canvas id="balanceChart"></canvas></div>
+  </div>
+
+  <div class="section">
+   <h3>Standardised water-balance anomaly</h3>
+   <div class="chartbox"><canvas id="anomalyChart"></canvas></div>
+   <p class="small">
+    This is a standardised P − ET₀ anomaly screening indicator.
+    It is not a formally calibrated SPEI series.
+   </p>
+  </div>
+
+  <div class="section">
+   <h3>Measured hydrological observations</h3>
+   <div class="kpis">
+    <div class="kpi"><span>Groundwater observations</span><strong id="kGW">0</strong></div>
+    <div class="kpi"><span>River observations</span><strong id="kRiver">0</strong></div>
+    <div class="kpi"><span>Paired head records</span><strong id="kPaired">0</strong></div>
+    <div class="kpi"><span>Mean head difference</span><strong id="kHead">—</strong></div>
+   </div>
+   <div class="chartbox"><canvas id="hydroChart"></canvas></div>
+  </div>
+
+  <div class="section">
+   <h3>Hydrological interpretation</h3>
+   <div class="note" id="interpretation">
+    Waiting for online climate data.
+   </div>
+  </div>
+
+  <div class="section">
+   <h3>Data quality and limitations</h3>
+   <div class="small" id="quality">
+    Online data connections have not yet completed.
+   </div>
+  </div>
+
+ </div>
+</section>
+</main>
+
+<footer>
+ <strong>Produced by Ansu Singhateh</strong> |
+ GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics |
+ SILKYSINGZ GEOAI • Research and educational use
+</footer>
+
+<script>
+/* ============================================================
+ GAMBIA WATERSHED INTELLIGENCE EXPLORER
+
+ ONLINE INPUTS
+ 1. HydroBASINS Africa Level 6 via ArcGIS REST query.
+ 2. Open-Meteo Historical Weather API.
+
+ CLIMATE DATA ARE REANALYSIS, NOT GAUGED OBSERVATIONS.
+
+ P-ET0 standardised anomaly is a screening proxy, NOT SPEI.
+ No river or groundwater measurements are fabricated.
+============================================================ */
+
+const HYDRO_URL =
+"https://services.arcgis.com/hRUr1F8lE8Jq2uJo/arcgis/rest/services/HydroBASINS_Level6/FeatureServer/0/query";
+
+const BBOX = "-17.8,12.9,-13.5,14.8";
+
+const SAMPLE_POINTS = {
+ national:[
+  {name:"Western",lat:13.45,lon:-16.58},
+  {name:"Northwest",lat:13.57,lon:-16.15},
+  {name:"Central",lat:13.55,lon:-15.25},
+  {name:"Eastern",lat:13.31,lon:-14.22},
+  {name:"Upper River",lat:13.35,lon:-13.85}
+ ],
+ western:[
+  {name:"Western",lat:13.45,lon:-16.58},
+  {name:"Northwest",lat:13.57,lon:-16.15}
+ ],
+ central:[
+  {name:"Central",lat:13.55,lon:-15.25},
+  {name:"Central East",lat:13.50,lon:-14.90}
+ ],
+ eastern:[
+  {name:"Eastern",lat:13.31,lon:-14.22},
+  {name:"Upper River",lat:13.35,lon:-13.85}
+ ]
+};
+
+let catchments=null;
+let climateRows=[];
+let climateMonthly=[];
+let hydroRows=[];
+let charts={};
+let catchmentLayer=null;
+let selectedLayer=null;
+let activeClimateLocations=[];
+
+const $=id=>document.getElementById(id);
+
+const fmt=(v,d=2)=>{
+ return Number.isFinite(v)
+ ?v.toLocaleString(undefined,{maximumFractionDigits:d})
+ :"—";
+};
+
+const mean=a=>{
+ const v=a.filter(Number.isFinite);
+ return v.length?v.reduce((s,x)=>s+x,0)/v.length:NaN;
+};
+
+const sum=a=>a.filter(Number.isFinite).reduce((s,x)=>s+x,0);
+
+function setStatus(t){$("status").textContent=t}
+function safeText(v){return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));}
+
+function getEndDate(){
+ const d=new Date();
+ d.setUTCDate(d.getUTCDate()-7);
+ return d.toISOString().slice(0,10);
+}
+$("endDate").value=getEndDate();
+
+/* ------------------------------------------------------------
+ MAP
+------------------------------------------------------------ */
+
+const map=L.map("map",{preferCanvas:true}).setView([13.45,-15.5],8);
+
+const base={
+ osm:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  maxZoom:19,attribution:"© OpenStreetMap"
+ }),
+ sat:L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {maxZoom:19,attribution:"Esri"}
+ )
+};
+base.osm.addTo(map);
+
+/* ------------------------------------------------------------
+ HYDROBASINS ONLINE QUERY
+------------------------------------------------------------ */
+
+async function loadCatchments(){
+ setStatus("Loading HydroBASINS…");
+ $("basinConnection").textContent="Connecting to Africa Level 6 service…";
+
+ try{
+  let features=[];
+  let offset=0;
+  const pageSize=1000;
+
+  for(let page=0;page<10;page++){
+   const params=new URLSearchParams({
+    where:"1=1",
+    geometry:BBOX,
+    geometryType:"esriGeometryEnvelope",
+    inSR:"4326",
+    spatialRel:"esriSpatialRelIntersects",
+    outFields:"HYBAS_ID,NEXT_DOWN,MAIN_BAS,SUB_AREA,UP_AREA,PFAF_ID",
+    returnGeometry:"true",
+    outSR:"4326",
+    f:"geojson",
+    resultOffset:String(offset),
+    resultRecordCount:String(pageSize)
+   });
+
+   const response=await fetch(HYDRO_URL+"?"+params.toString());
+   if(!response.ok)throw new Error("HydroBASINS HTTP "+response.status);
+
+   const data=await response.json();
+   if(data.error)throw new Error(data.error.message||"ArcGIS query error");
+   const batch=data.features||[];
+   features.push(...batch);
+
+   if(batch.length<pageSize)break;
+   offset+=batch.length;
+  }
+
+  if(!features.length)throw new Error("No catchment features returned.");
+
+  catchments={
+   type:"FeatureCollection",
+   features
+  };
+
+  $("basinConnection").textContent=
+   "Connected • "+features.length.toLocaleString()+" polygons retrieved.";
+
+  $("kBasins").textContent=features.length.toLocaleString();
+  populateCatchmentSelect();
+  drawCatchments();
+
+  $("mapSource").textContent=
+   "Source: HydroBASINS Africa Level 6 | HydroSHEDS.";
+
+  $("mapInfo").textContent=
+   features.length.toLocaleString()+" catchments intersect the Gambia regional search extent.";
+
+  return true;
+
+ }catch(error){
+  console.error(error);
+  $("basinConnection").textContent="Connection failed: "+error.message;
+  $("mapInfo").textContent="Could not retrieve catchments.";
+  setStatus("Watershed connection failed");
+  return false;
+ }
+}
+
+function populateCatchmentSelect(){
+ const s=$("basin");
+ const old=s.value;
+ s.innerHTML='<option value="">All retrieved catchments</option>';
+
+ catchments.features.forEach((f,i)=>{
+  const p=f.properties||{};
+  const id=p.HYBAS_ID??p.PFAF_ID??(i+1);
+  const label="Catchment "+id+" | "+(p.SUB_AREA??"Area unavailable")+" km²";
+  const o=document.createElement("option");
+  o.value=String(id);
+  o.textContent=label;
+  s.appendChild(o);
+ });
+ if([...s.options].some(o=>o.value===old))s.value=old;
+}
+
+function drawCatchments(){
+ if(catchmentLayer)map.removeLayer(catchmentLayer);
+ if(selectedLayer)map.removeLayer(selectedLayer);
+
+ if(!catchments)return;
+
+ const selected=$("basin").value;
+
+ catchmentLayer=L.geoJSON(catchments,{
+  style:f=>{
+   const id=String(f.properties?.HYBAS_ID??f.properties?.PFAF_ID??"");
+   const isSelected=selected&&id===selected;
+   return {
+    color:isSelected?"#CE1126":"#1769aa",
+    weight:isSelected?3:1,
+    fillColor:isSelected?"#ed9146":"#3e9dc4",
+    fillOpacity:isSelected?.32:.16
+   };
+  },
+  onEachFeature:(f,layer)=>{
+   const p=f.properties||{};
+   const id=p.HYBAS_ID??p.PFAF_ID??"Unknown";
+   layer.bindPopup(`
+    <b>HydroBASINS catchment ${safeText(id)}</b><br>
+    Pfafstetter ID: ${safeText(p.PFAF_ID??"—")}<br>
+    Upstream area: ${fmt(Number(p.UP_AREA),2)} km²<br>
+    Sub-basin area: ${fmt(Number(p.SUB_AREA),2)} km²
+   `);
+  }
+ }).addTo(map);
+
+ try{
+  map.fitBounds(catchmentLayer.getBounds(),{padding:[15,15]});
+ }catch(e){}
+}
+
+$("basin").onchange=drawCatchments;
+
+/* ------------------------------------------------------------
+ OPEN-METEO HISTORICAL CLIMATE API
+------------------------------------------------------------ */
+
+async function fetchClimatePoint(point,start,end){
+ const url=new URL("https://archive-api.open-meteo.com/v1/archive");
+
+ url.searchParams.set("latitude",point.lat);
+ url.searchParams.set("longitude",point.lon);
+ url.searchParams.set("start_date",start);
+ url.searchParams.set("end_date",end);
+ url.searchParams.set("daily",
+  "precipitation_sum,et0_fao_evapotranspiration,temperature_2m_mean");
+ url.searchParams.set("timezone","UTC");
+ url.searchParams.set("temperature_unit","celsius");
+ url.searchParams.set("precipitation_unit","mm");
+
+ const r=await fetch(url.toString());
+ if(!r.ok)throw new Error(point.name+" climate API HTTP "+r.status);
+ const j=await r.json();
+
+ if(!j.daily||!j.daily.time)throw new Error("No daily data for "+point.name);
+
+ return j.daily.time.map((date,i)=>({
+  date,
+  location:point.name,
+  lat:point.lat,
+  lon:point.lon,
+  rain:j.daily.precipitation_sum?.[i]??null,
+  pet:j.daily.et0_fao_evapotranspiration?.[i]??null,
+  temp:j.daily.temperature_2m_mean?.[i]??null
+ }));
+}
+
+function averageLocations(rows){
+ const groups={};
+ rows.forEach(r=>{
+  (groups[r.date]??=[]).push(r);
+ });
+
+ return Object.entries(groups).map(([date,a])=>({
+  date,
+  locations:a.length,
+  rain:mean(a.map(x=>x.rain)),
+  pet:mean(a.map(x=>x.pet)),
+  temp:mean(a.map(x=>x.temp)),
+  balance:mean(a.map(x=>
+   Number.isFinite(x.rain)&&Number.isFinite(x.pet)?x.rain-x.pet:NaN
+  ))
+ })).sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+function monthlyAggregate(rows){
+ const g={};
+ rows.forEach(r=>{
+  const m=r.date.slice(0,7);
+  if(!g[m])g[m]={rain:[],pet:[],temp:[],balance:[],days:0};
+  if(Number.isFinite(r.rain))g[m].rain.push(r.rain);
+  if(Number.isFinite(r.pet))g[m].pet.push(r.pet);
+  if(Number.isFinite(r.temp))g[m].temp.push(r.temp);
+  if(Number.isFinite(r.balance))g[m].balance.push(r.balance);
+  g[m].days++;
+ });
+
+ return Object.entries(g).map(([month,x])=>({
+  month,
+  rain:sum(x.rain),
+  pet:sum(x.pet),
+  temp:mean(x.temp),
+  balance:sum(x.balance),
+  days:x.days
+ })).sort((a,b)=>a.month.localeCompare(b.month));
+}
+
+function calculateMonthlyAnomaly(months){
+ const values=months.map(m=>m.balance).filter(Number.isFinite);
+ const m=mean(values);
+ const s=values.length>1?
+  Math.sqrt(values.reduce((a,v)=>a+(v-m)**2,0)/(values.length-1)):NaN;
+
+ return months.map(x=>({
+  ...x,
+  anomaly:Number.isFinite(s)&&s>0?(x.balance-m)/s:NaN
+ }));
+}
+
+async function loadClimate(){
+ setStatus("Retrieving historical climate…");
+ $("climateConnection").textContent="Requesting historical climate data…";
+
+ const start=$("startDate").value||"2000-01-01";
+ const end=$("endDate").value||getEndDate();
+
+ if(start>end)throw new Error("Start date must be before end date.");
+
+ const mode=$("climateMode").value;
+ const points=SAMPLE_POINTS[mode]||SAMPLE_POINTS.national;
+
+ activeClimateLocations=points;
+
+ const results=await Promise.all(
+  points.map(p=>fetchClimatePoint(p,start,end))
+ );
+
+ const raw=results.flat();
+ climateRows=averageLocations(raw);
+ climateMonthly=calculateMonthlyAnomaly(monthlyAggregate(climateRows));
+
+ if(!climateRows.length)throw new Error("No climate observations returned.");
+
+ $("climateConnection").textContent=
+  "Connected • "+climateRows.length.toLocaleString()+
+  " daily dates • "+points.length+" sampling locations.";
+
+ $("kRecords").textContent=climateRows.length.toLocaleString();
+
+ renderClimate();
+ setStatus("Online climate data loaded");
+
+ return true;
+}
+
+/* ------------------------------------------------------------
+ CLIMATE CHARTS AND KPI
+------------------------------------------------------------ */
+
+function createChart(id,type,data,options={}){
+ if(charts[id])charts[id].destroy();
+
+ charts[id]=new Chart($(id),{
+  type,
+  data,
+  options:{
+   responsive:true,
+   maintainAspectRatio:false,
+   interaction:{mode:"index",intersect:false},
+   plugins:{
+    legend:{position:"bottom",labels:{boxWidth:10,font:{size:9}}}
+   },
+   ...options
+  }
+ });
+}
+
+function renderClimate(){
+ const m=climateMonthly;
+ if(!m.length)return;
+
+ const rain=mean(m.map(x=>x.rain));
+ const pet=mean(m.map(x=>x.pet));
+ const bal=mean(m.map(x=>x.balance));
+ const temp=mean(m.map(x=>x.temp));
+
+ $("kRain").textContent=fmt(rain)+" mm/month";
+ $("kPet").textContent=fmt(pet)+" mm/month";
+ $("kBalance").textContent=fmt(bal)+" mm/month";
+ $("kTemp").textContent=fmt(temp)+" °C";
+
+ const labels=m.map(x=>x.month);
+
+ createChart("rainChart","line",{
+  labels,
+  datasets:[
+   {label:"Monthly rainfall (mm)",data:m.map(x=>x.rain),
+    borderColor:"#1769aa",backgroundColor:"#1769aa20",fill:true,pointRadius:0},
+   {label:"Monthly ET₀ (mm)",data:m.map(x=>x.pet),
+    borderColor:"#ed9146",pointRadius:0}
+  ]
+ },{scales:{y:{title:{display:true,text:"mm/month"}}}});
+
+ createChart("balanceChart","bar",{
+  labels,
+  datasets:[{
+   label:"P − ET₀ (mm)",
+   data:m.map(x=>x.balance),
+   backgroundColor:m.map(x=>x.balance>=0?"#27814b":"#CE1126")
+  }]
+ },{scales:{y:{title:{display:true,text:"Monthly climatic water balance (mm)"}}}});
+
+ createChart("anomalyChart","line",{
+  labels,
+  datasets:[{
+   label:"Standardised P − ET₀ anomaly",
+   data:m.map(x=>x.anomaly),
+   borderColor:"#805ad5",
+   pointRadius:0,
+   borderWidth:2
+  }]
+ },{scales:{y:{title:{display:true,text:"Standard deviations"}}}});
+
+ const negative=m.filter(x=>x.balance<0).length;
+ const pct=m.length?100*negative/m.length:NaN;
+
+ $("interpretation").innerHTML=`
+  <b>Climate screening:</b><br>
+  Monthly mean rainfall: ${fmt(rain)} mm.<br>
+  Monthly mean reference ET₀: ${fmt(pet)} mm.<br>
+  Monthly mean P − ET₀: ${fmt(bal)} mm.<br>
+  ${fmt(pct,1)}% of analysed months have negative P − ET₀ in this selected period.<br><br>
+  <b>Interpretation:</b> negative climatic water balance indicates that
+  reference atmospheric evaporative demand exceeds rainfall in the period.
+  It does not directly establish groundwater depletion, river-flow decline,
+  or watershed degradation.
+ `;
+ $("quality").innerHTML=`
+  <b>Climate source:</b> Open-Meteo historical reanalysis.<br>
+  <b>Spatial method:</b> arithmetic mean of ${activeClimateLocations.length}
+  selected representative locations.<br>
+  <b>Time resolution:</b> daily data aggregated to monthly totals and means.<br>
+  <b>Important:</b> P − ET₀ is not SPEI. A formal SPEI calculation requires
+  a specified accumulation window and a fitted probability distribution
+  for climatic water balance.<br>
+  <b>Missing:</b> observed streamflow, river stage, groundwater head,
+  and satellite total water storage anomaly.
+ `;
+}
+
+/* ------------------------------------------------------------
+ OPTIONAL MEASURED RIVER / GROUNDWATER OBSERVATIONS
+------------------------------------------------------------ */
+
+function parseCSV(text){
+ const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());
+ if(!lines.length)return [];
+
+ function split(line){
+  const out=[];let v="",q=false;
+  for(let i=0;i<line.length;i++){
+   const c=line[i];
+   if(c==='"'&&line[i+1]==='"'&&q){v+='"';i++}
+   else if(c==='"')q=!q;
+   else if(c===","&&!q){out.push(v);v=""}
+   else v+=c;
+  }
+  out.push(v);return out;
+ }
+
+ const headers=split(lines[0]).map(x=>x.trim());
+ return lines.slice(1).map(line=>{
+  const vals=split(line),o={};
+  headers.forEach((h,i)=>o[h]=vals[i]??"");
+  return o;
+ });
+}
+function getField(row,names){
+ const keys=Object.keys(row);
+ for(const n of names){
+  const k=keys.find(x=>x.trim().toLowerCase()===n.toLowerCase());
+  if(k!==undefined)return row[k];
+ }
+ return "";
+}
+function toNum(v){
+ if(v===null||v===undefined||String(v).trim()==="")return NaN;
+ const n=Number(v);
+ return Number.isFinite(n)?n:NaN;
+}
+
+$("hydroFile").onchange=async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+
+ try{
+  const raw=parseCSV(await file.text());
+  hydroRows=raw.map(r=>{
+   const date=getField(r,["date","datetime","time"]);
+   const gw=toNum(getField(r,["gw_level_m","groundwater_head_m","groundwater_level_m"]));
+   const river=toNum(getField(r,["river_stage_m","river_level_m","river_head_m"]));
+
+   return {
+    date,
+    station:getField(r,["station","site","borehole","location"]),
+    watershed:getField(r,["watershed","basin","catchment"]),
+    gw,river,
+    headDifference:Number.isFinite(gw)&&Number.isFinite(river)?river-gw:NaN
+   };
+  }).filter(r=>r.date);
+
+  $("hydroInfo").textContent=
+   hydroRows.length.toLocaleString()+" dated records imported.";
+
+  renderHydro();
+ }catch(error){
+  alert("Could not read CSV: "+error.message);
+ }
+};
+
+function renderHydro(){
+ const gw=hydroRows.filter(r=>Number.isFinite(r.gw));
+ const river=hydroRows.filter(r=>Number.isFinite(r.river));
+ const paired=hydroRows.filter(r=>Number.isFinite(r.headDifference));
+
+ $("kGW").textContent=gw.length;
+ $("kRiver").textContent=river.length;
+ $("kPaired").textContent=paired.length;
+ $("kHead").textContent=paired.length?fmt(mean(paired.map(r=>r.headDifference)))+" m":"—";
+
+ const dates=[...new Set(hydroRows.map(r=>r.date))].sort();
+
+ createChart("hydroChart","line",{
+  labels:dates,
+  datasets:[
+   {label:"Groundwater head (m)",data:dates.map(d=>mean(gw.filter(r=>r.date===d).map(r=>r.gw))),borderColor:"#1769aa",pointRadius:2},
+   {label:"River stage (m)",data:dates.map(d=>mean(river.filter(r=>r.date===d).map(r=>r.river))),borderColor:"#10a99a",pointRadius:2}
+  ]
+ },{scales:{y:{title:{display:true,text:"Water level / head (m)"}}}});
+}
+
+$("clearHydro").onclick=()=>{
+ hydroRows=[];
+ $("hydroFile").value="";
+ $("hydroInfo").textContent="No measured observations loaded.";
+ $("kGW").textContent="0";
+ $("kRiver").textContent="0";
+ $("kPaired").textContent="0";
+ $("kHead").textContent="—";
+ if(charts.hydroChart)charts.hydroChart.destroy();
+};
+
+/* ------------------------------------------------------------
+ DOWNLOADS
+------------------------------------------------------------ */
+
+function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+
+function csv(rows,fields){
+ const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ return [
+  fields.map(quote).join(","),
+  ...rows.map(r=>fields.map(k=>quote(r[k])).join(","))
+ ].join("\n");
+}
+
+$("exportClimate").onclick=()=>{
+ if(!climateRows.length){alert("No climate data loaded.");return}
+ download("Gambia_Climate_Daily_Reanalysis.csv",
+  csv(climateRows,["date","locations","rain","pet","temp","balance"]),
+  "text/csv");
+};
+
+$("exportHydro").onclick=()=>{
+ if(!hydroRows.length){alert("No measured hydrological data loaded.");return}
+ download("Gambia_Hydrological_Observations.csv",
+  csv(hydroRows,["date","station","watershed","gw","river","headDifference"]),
+  "text/csv");
+};
+
+$("exportCatchments").onclick=()=>{
+ if(!catchments){alert("No catchment data loaded.");return}
+ download("Gambia_Regional_HydroBASINS_Level6.geojson",
+  JSON.stringify(catchments),
+  "application/geo+json");
+};
+
+/* ------------------------------------------------------------
+ REFRESH AND APPLICATION START
+------------------------------------------------------------ */
+
+async function refreshAll(){
+ setStatus("Refreshing online datasets…");
+ const b=await loadCatchments();
+
+ try{
+  await loadClimate();
+ }catch(e){
+  console.error(e);
+  $("climateConnection").textContent="Failed: "+e.message;
+  setStatus("Climate connection failed");
+  alert("Climate retrieval failed: "+e.message);
+ }
+
+ if(b)setStatus("Online watershed and climate data ready");
+}
+
+$("refreshAll").onclick=refreshAll;
+$("refreshBasin").onclick=loadCatchments;
+
+$("refreshClimate").onclick=async()=>{
+ try{await loadClimate()}
+ catch(e){alert("Climate API error: "+e.message)}
+};
+
+$("run").onclick=async()=>{
+ try{
+  await loadClimate();
+ }catch(e){alert(e.message)}
+};
+
+$("climateMode").onchange=async()=>{
+ try{await loadClimate()}
+ catch(e){alert(e.message)}
+};
+
+$("startDate").onchange=()=>{};
+$("endDate").onchange=()=>{};
+
+window.addEventListener("load",()=>{
+ refreshAll();
+});
+</script>
+</body>
+</html>
